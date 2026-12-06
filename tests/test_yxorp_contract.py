@@ -159,8 +159,9 @@ class YxorpContractTests(unittest.TestCase):
         self.assertEqual(hosts["peanut.arcane.sanctum"]["yxorp_deployment_scope"], "peanut_production")
         self.assertEqual(play["roles"], ["yxorp"])
         self.assertNotIn("ansible.builtin.uri", str(play))
-        self.assertIn("yxorp_independent_recovery_custody_confirmed", str(play))
+        self.assertIn("yxorp_recovery_risk_review_approved", str(play))
         self.assertIn("Refuse an unrelated port 80 listener", str(play))
+        self.assertIn("Refuse to overwrite unexpected inactive production paths", str(play))
         routes = yaml.safe_load((ROOT / "data/yxorp-recovery-routes.yml").read_text())["yxorp_routes"]
         self.assertEqual([(r["hostname"], r["upstream_host"], r["upstream_port"]) for r in routes],
                          [("search.nexus.sanctum", "127.0.0.1", 8083)])

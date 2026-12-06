@@ -16,7 +16,7 @@
           - ansible_facts['fqdn'] == inventory_hostname
           - yxorp_deployment_scope == 'peanut_production'
           - yxorp_production_cutover_approved | bool
-          - yxorp_independent_recovery_custody_confirmed | default(false) | bool
+          - yxorp_recovery_risk_review_approved | default(false) | bool
           - not ansible_check_mode
     - name: Observe port 80 without displacing an existing listener
       ansible.builtin.command:
@@ -34,6 +34,21 @@
         that:
           - yxorp_http_sockets.stdout_lines | length == 0 or yxorp_existing_production.rc == 0
         fail_msg: Port 80 is occupied; inspect ownership before proceeding.
+    - name: Observe exact production paths before first installation
+      ansible.builtin.stat:
+        path: "{{ item }}"
+        follow: false
+      loop:
+        - /etc/sanctum-services/yxorp
+        - /etc/containers/systemd/sanctum-yxorp.container
+      register: yxorp_existing_paths
+      when: yxorp_existing_production.rc != 0
+    - name: Refuse to overwrite unexpected inactive production paths
+      ansible.builtin.assert:
+        that:
+          - yxorp_existing_paths.results | selectattr('stat.exists', 'equalto', true) | list | length == 0
+        fail_msg: Existing inactive YXORP paths need targeted owner review; do not overwrite or remove them.
+      when: yxorp_existing_production.rc != 0
   roles:
     - yxorp
   post_tasks:
