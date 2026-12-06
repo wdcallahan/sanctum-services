@@ -70,7 +70,9 @@ class YxorpContractTests(unittest.TestCase):
             task for task in self.tasks
             if "Enable rootful Podman automatic registry updates" in task["name"]
         )
-        self.assertEqual(timer["when"], "yxorp_deployment_scope == 'kvin_production'")
+        self.assertIn("yxorp_deployment_scope == 'kvin_production'", timer["when"])
+        self.assertIn("yxorp_deployment_scope == 'peanut_production'", timer["when"])
+        self.assertIn("yxorp_peanut_rootful_updates_approved", timer["when"])
         service = timer["ansible.builtin.systemd_service"]
         self.assertEqual(service["name"], "podman-auto-update.timer")
         self.assertIs(service["enabled"], True)
@@ -148,6 +150,20 @@ class YxorpContractTests(unittest.TestCase):
         peanut = yaml.safe_load((ROOT / "ansible/yxorp-peanut.yml").read_text())
         self.assertEqual(peanut[0]["import_playbook"], "yxorp-peanut-trial-firewall.yml")
         self.assertEqual(peanut[1]["import_playbook"], "yxorp-peanut-preflight.yml")
+
+    def test_peanut_production_recovery_does_not_gate_proxy_on_backends(self):
+        play = yaml.safe_load((ROOT / "ansible/yxorp-reconcile.yml").read_text())[0]
+        inv = yaml.safe_load((ROOT / "ansible/inventory/peanut-production.yml").read_text())
+        hosts = inv["all"]["children"]["yxorp"]["hosts"]
+        self.assertEqual(list(hosts), ["peanut.arcane.sanctum"])
+        self.assertEqual(hosts["peanut.arcane.sanctum"]["yxorp_deployment_scope"], "peanut_production")
+        self.assertEqual(play["roles"], ["yxorp"])
+        self.assertNotIn("ansible.builtin.uri", str(play))
+        self.assertIn("yxorp_independent_recovery_custody_confirmed", str(play))
+        self.assertIn("Refuse an unrelated port 80 listener", str(play))
+        routes = yaml.safe_load((ROOT / "data/yxorp-recovery-routes.yml").read_text())["yxorp_routes"]
+        self.assertEqual([(r["hostname"], r["upstream_host"], r["upstream_port"]) for r in routes],
+                         [("search.nexus.sanctum", "127.0.0.1", 8083)])
 
     def test_quadlet_rootful_bridge_and_no_https(self):
         quadlet = (ROOT / "ansible/roles/yxorp/templates/yxorp.container.j2").read_text()

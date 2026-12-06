@@ -1,5 +1,9 @@
 # YXORP — plain Nginx on a rootful Podman Quadlet
 
+## December 5 — actual Kvin failure; independent production recovery
+
+Nova approved Nexus wildcard normalization and Search-first recovery. Use `ansible/yxorp-reconcile.yml` with `ansible/inventory/peanut-production.yml`; it reuses the ordinary production role and unit, does not require any backend to respond and refuses an unrelated port 80 listener. `data/yxorp-recovery-routes.yml` starts with Search only; future applications are added when recovered. The old `ansible/yxorp.yml` is the historical Kvin full-estate migration interface, not the recovery entry point. Do not apply before independent custody of Peanut critical state, source CI, and explicit native approval. Maintenance owns firewall and wildcard DNS; no automatic publication in this play. Rootful auto-update activation is separately gated on review of existing rootful containers; no global updater start during first recovery. Once Search is healthy, the owner publishes the wildcard and removes redundant HTTP aliases, preserving separate database names. Prism container presence does not imply application health; Joule/database recovery is second priority. Kuma, LinkStack and Nextcloud are deferred. No native recovery claimed.
+
 ## November 11 — current production Yarn is responding, full repeat outstanding
 
 The first promoted production Nginx

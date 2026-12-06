@@ -61,6 +61,8 @@ on:
       - "tests/test_nextcloud_recovery_assemble.py"
       - "ansible/vars/yxorp-kvin-stage.yml"
       - "ansible/inventory/hosts.yml"
+      - "ansible/inventory/peanut-production.yml"
+      - "data/yxorp-recovery-routes.yml"
       - "data/yxorp-routes.yml"
       - "data/kuma-monitors.yml"
       - "ansible/kuma.yml"
@@ -338,6 +340,7 @@ jobs:
           ansible-playbook -i ansible/inventory/hosts.yml ansible/nextcloud-isolated-files-restore.yml --syntax-check
           ansible-playbook -i ansible/inventory/hosts.yml ansible/nextcloud-retain-on-peanut.yml --syntax-check
           ansible-playbook -i ansible/inventory/hosts.yml ansible/yxorp.yml --syntax-check
+          ansible-playbook -i ansible/inventory/peanut-production.yml ansible/yxorp-reconcile.yml --syntax-check
           ansible-playbook -i ansible/inventory/hosts.yml ansible/yxorp-kvin-peer-http.yml --syntax-check
           ansible-playbook -i ansible/inventory/hosts.yml ansible/kvar-survivors-source.yml --syntax-check
           ansible-playbook -i ansible/inventory/hosts.yml ansible/kvar-survivor-backup-readiness.yml --syntax-check

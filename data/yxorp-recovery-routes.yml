@@ -1,0 +1,10 @@
+---
+# Current recovery publication. Only Search is commissioned for this increment.
+# Other application locations are added here when their owners recover them.
+yxorp_routes:
+  - hostname: search.nexus.sanctum
+    upstream_scheme: http
+    upstream_host: 127.0.0.1
+    upstream_port: 8083
+    websocket: false
+    enabled: true

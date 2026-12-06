@@ -1,0 +1,10 @@
+---
+# Explicit production recovery target; never deploy to both peers implicitly.
+all:
+  children:
+    yxorp:
+      hosts:
+        peanut.arcane.sanctum:
+          ansible_user: wdc2
+          ansible_python_interpreter: /usr/bin/python3
+          yxorp_deployment_scope: peanut_production

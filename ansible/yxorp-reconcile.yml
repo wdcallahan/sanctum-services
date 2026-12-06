@@ -1,0 +1,48 @@
+---
+# Independently reconcile a production proxy without requiring app availability.
+# DNS and firewall publication are separate Maintenance-owned actions.
+- name: Reconcile production YXORP independently of backend health
+  hosts: yxorp
+  gather_facts: true
+  become: true
+  vars_files:
+    - ../data/yxorp-recovery-routes.yml
+  pre_tasks:
+    - name: Require one explicitly authorized protected production target
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length == 1
+          - inventory_hostname == 'peanut.arcane.sanctum'
+          - ansible_facts['fqdn'] == inventory_hostname
+          - yxorp_deployment_scope == 'peanut_production'
+          - yxorp_production_cutover_approved | bool
+          - yxorp_independent_recovery_custody_confirmed | default(false) | bool
+          - not ansible_check_mode
+    - name: Observe port 80 without displacing an existing listener
+      ansible.builtin.command:
+        argv: [ss, -H, -ltn, 'sport = :80']
+      changed_when: false
+      register: yxorp_http_sockets
+    - name: Observe existing production unit
+      ansible.builtin.command:
+        argv: [systemctl, is-active, sanctum-yxorp.service]
+      changed_when: false
+      failed_when: false
+      register: yxorp_existing_production
+    - name: Refuse an unrelated port 80 listener
+      ansible.builtin.assert:
+        that:
+          - yxorp_http_sockets.stdout_lines | length == 0 or yxorp_existing_production.rc == 0
+        fail_msg: Port 80 is occupied; inspect ownership before proceeding.
+  roles:
+    - yxorp
+  post_tasks:
+    - name: Report independently reconstructed proxy and publication boundary
+      ansible.builtin.debug:
+        msg:
+          proxy_listener_ready: true
+          configured_names: "{{ yxorp_routes | selectattr('enabled') | map(attribute='hostname') | list }}"
+          dns_changed: false
+          firewall_changed: false
+          application_health_claimed: false
+          rootful_update_timer_requested: "{{ yxorp_peanut_rootful_updates_approved | default(false) | bool }}"
